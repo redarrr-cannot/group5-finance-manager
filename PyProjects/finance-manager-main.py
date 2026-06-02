@@ -2,63 +2,97 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime, timedelta
 
-# Import our custom storage module!
+# finance_manager.py
 import finance_storage as fs
 
-# --- Categories ---
+# categories
 income_categories = ["Allowance", "Salary", "Bonus", "Other Income"]
 expense_categories = ["Food", "Transportation", "Bills", "Entertainment", "Other Expense"]
 
 
-# --- Core Functions ---
 def update_categories(*args):
     if trans_type_var.get() == "Income":
-        combo_category['values'] = income_categories
+        combo_category['values'] = income_categories + ["Add Category..."]
         combo_category.set(income_categories[0])
     else:
-        combo_category['values'] = expense_categories
+        combo_category['values'] = expense_categories + ["Add Category..."]
         combo_category.set(expense_categories[0])
 
 
-def add_custom_category():
-    """Feature: Allows the user to add predefined categories dynamically"""
-    new_cat = entry_new_category.get().strip()
-    if not new_cat:
-        messagebox.showerror("Input Error", "Category name cannot be empty.")
-        return
+def on_category_select(event):
+    """Triggers the popup when '<Add Category...>' is selected from the dropdown."""
+    if combo_category.get() == "<Add Category...>":
+        open_add_category_popup()
 
-    t_type = trans_type_var.get()
 
-    if t_type == "Income":
-        if new_cat in income_categories:
-            messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Income.")
+def open_add_category_popup():
+    """Feature: Popup window to add predefined categories dynamically"""
+    popup = tk.Toplevel(root)
+    popup.title("Add New Category")
+    popup.geometry("300x220")
+    popup.grab_set()  # Make popup modal (blocks main window interactions)
+    popup.config(padx=20, pady=20)
+
+    tk.Label(popup, text="New Category Name:", font=("Arial", 10, "bold")).pack(anchor="w", pady=(0, 5))
+    cat_entry = tk.Entry(popup, width=30)
+    cat_entry.pack(anchor="w", pady=(0, 15))
+
+    tk.Label(popup, text="Category Type:", font=("Arial", 10, "bold")).pack(anchor="w")
+    cat_type_var = tk.StringVar(value=trans_type_var.get())
+    tk.Radiobutton(popup, text="Income", variable=cat_type_var, value="Income").pack(anchor="w")
+    tk.Radiobutton(popup, text="Expense", variable=cat_type_var, value="Expense").pack(anchor="w")
+
+    def save_new_cat():
+        new_cat = cat_entry.get().strip()
+        if not new_cat or new_cat == "<Add Category...>":
+            messagebox.showerror("Input Error", "Please enter a valid category name.", parent=popup)
             return
-        income_categories.append(new_cat)
-    else:
-        if new_cat in expense_categories:
-            messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Expenses.")
-            return
-        expense_categories.append(new_cat)
 
-    update_categories()
-    entry_new_category.delete(0, tk.END)
-    messagebox.showinfo("Success", f"Added '{new_cat}' to {t_type} categories successfully!")
+        t_type = cat_type_var.get()
+
+        if t_type == "Income":
+            if new_cat in income_categories:
+                messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Income.", parent=popup)
+                return
+            income_categories.append(new_cat)
+        else:
+            if new_cat in expense_categories:
+                messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Expenses.", parent=popup)
+                return
+            expense_categories.append(new_cat)
+
+        update_categories()
+
+
+        if trans_type_var.get() == t_type:
+            combo_category.set(new_cat)
+        else:
+            combo_category.set(income_categories[0] if trans_type_var.get() == "Income" else expense_categories[0])
+
+        messagebox.showinfo("Success", f"Added '{new_cat}' to {t_type}!", parent=popup)
+        popup.destroy()
+
+    def cancel_popup():
+        update_categories()  # Reset dropdown to default
+        popup.destroy()
+
+    frame_btns = tk.Frame(popup)
+    frame_btns.pack(pady=15)
+    tk.Button(frame_btns, text="Save Category", bg="#d4edda", command=save_new_cat).pack(side="left", padx=5)
+    tk.Button(frame_btns, text="Cancel", command=cancel_popup).pack(side="left", padx=5)
 
 
 def refresh_table_view():
     """Feature: Displays the overall daily totals structured in a clean Table format"""
-    # Clear existing rows in table
     for row in tree.get_children():
         tree.delete(row)
 
-    # Re-populate data dynamically sorted by date chronologically
     for date_key in sorted(fs.finance_data.keys()):
         records = fs.finance_data[date_key]
         total_inc = sum(records.get("Income", {}).values())
         total_exp = sum(records.get("Expense", {}).values())
 
-        # Insert values matching table column indices
-        tree.insert("", tk.END, values=(date_key, f"₱ {total_inc:.2f}", f"₱ {total_exp:.2f}"))
+        tree.insert("", tk.END, values=(date_key, f"$ {total_inc:.2f}", f"$ {total_exp:.2f}"))
 
 
 def set_budget():
@@ -127,6 +161,10 @@ def add_record():
     t_type = trans_type_var.get()
     category = combo_category.get()
 
+    if category == "<Add Category...>":
+        messagebox.showerror("Category Error", "Please select a valid category or add a new one.")
+        return
+
     try:
         amount = float(entry_amount.get())
     except ValueError:
@@ -179,6 +217,9 @@ def delete_record():
 
     t_type = trans_type_var.get()
     category = combo_category.get()
+
+    if category == "<Add Category...>":
+        return
 
     if date_str in fs.finance_data and category in fs.finance_data[date_str].get(t_type, {}):
         current_amt = fs.finance_data[date_str][t_type][category]
@@ -249,7 +290,6 @@ def view_custom_summary():
 
 
 def view_single_day_summary():
-    """Feature: View the financial summary data for a single day isolated"""
     day = entry_single_day.get().strip()
     try:
         datetime.strptime(day, "%Y-%m-%d")
@@ -277,21 +317,26 @@ def display_text(message):
     text_output.config(state="disabled")
 
 
-# --- GUI SETUP ---
+
 root = tk.Tk()
 root.title("Finance Manager Pro (Modular Table Edition)")
-root.geometry("640x880")  # Expanded height and width to clean layout with the table added
-root.config(padx=20, pady=20)
 
-# Load data immediately and handle potential corruption errors
+
+root.geometry("1150x620")
+root.config(padx=15, pady=15)
+
+root.grid_columnconfigure(0, weight=0)
+root.grid_columnconfigure(1, weight=1)
+root.grid_rowconfigure(4, weight=1)
+
 if not fs.load_data():
     messagebox.showerror("Storage Error", "Data file is corrupted. Starting with an empty database.")
 
-# --- Frame 1: Manage Records ---
-frame_add = tk.LabelFrame(root, text="Manage Records", padx=10, pady=10)
-frame_add.grid(row=0, column=0, sticky="ew", pady=5)
 
-tk.Label(frame_add, text="Date (YYYY-MM-DD or blank for today):").grid(row=0, column=0, sticky="w")
+frame_add = tk.LabelFrame(root, text="Manage Records", padx=10, pady=10)
+frame_add.grid(row=0, column=0, sticky="ew", pady=5, padx=(0, 10))
+
+tk.Label(frame_add, text="Date (YYYY-MM-DD):").grid(row=0, column=0, sticky="w")
 entry_date = tk.Entry(frame_add, width=15)
 entry_date.grid(row=0, column=1, columnspan=2, sticky="w")
 
@@ -302,28 +347,21 @@ tk.Radiobutton(frame_add, text="Income", variable=trans_type_var, value="Income"
 tk.Radiobutton(frame_add, text="Expense", variable=trans_type_var, value="Expense").grid(row=1, column=2, sticky="w")
 
 tk.Label(frame_add, text="Category:").grid(row=2, column=0, sticky="w", pady=5)
-combo_category = ttk.Combobox(frame_add, values=income_categories, state="readonly", width=17)
+combo_category = ttk.Combobox(frame_add, values=income_categories + ["<Add Category...>"], state="readonly", width=17)
 combo_category.set(income_categories[0])
 combo_category.grid(row=2, column=1, columnspan=2, sticky="w")
+combo_category.bind("<<ComboboxSelected>>", on_category_select)  # Bind selection event
 
 tk.Label(frame_add, text="Amount:").grid(row=3, column=0, sticky="w", pady=5)
 entry_amount = tk.Entry(frame_add, width=15)
 entry_amount.grid(row=3, column=1, sticky="w")
 
-# Action Buttons
 tk.Button(frame_add, text="Save Record", bg="#d4edda", command=add_record).grid(row=3, column=2, padx=5)
 tk.Button(frame_add, text="Delete Record", bg="#f8d7da", command=delete_record).grid(row=3, column=3, padx=5)
 
-# Row 4 additions: Add custom category interface section
-tk.Label(frame_add, text="Custom Category:").grid(row=4, column=0, sticky="w", pady=10)
-entry_new_category = tk.Entry(frame_add, width=15)
-entry_new_category.grid(row=4, column=1, sticky="w")
-tk.Button(frame_add, text="Add Category", bg="#e2e3e5", command=add_custom_category).grid(row=4, column=2, padx=5,
-                                                                                          sticky="w")
 
-# --- Frame 2: Budget Setting ---
 frame_budget = tk.LabelFrame(root, text="Set Budgets", padx=10, pady=10)
-frame_budget.grid(row=1, column=0, sticky="ew", pady=5)
+frame_budget.grid(row=1, column=0, sticky="ew", pady=5, padx=(0, 10))
 
 tk.Label(frame_budget, text="Budget Type:").grid(row=0, column=0, sticky="w")
 combo_budget_type = ttk.Combobox(frame_budget, values=["Daily", "Weekly", "Monthly"], state="readonly", width=10)
@@ -333,12 +371,10 @@ combo_budget_type.grid(row=0, column=1, padx=5, sticky="w")
 tk.Label(frame_budget, text="Limit:").grid(row=0, column=2, sticky="e", padx=5)
 entry_budget = tk.Entry(frame_budget, width=12)
 entry_budget.grid(row=0, column=3, padx=5)
-
 tk.Button(frame_budget, text="Set Budget", bg="#fff3cd", command=set_budget).grid(row=0, column=4, padx=5)
 
-# --- Frame 3: Summaries ---
 frame_summary = tk.LabelFrame(root, text="View Summaries", padx=10, pady=10)
-frame_summary.grid(row=2, column=0, sticky="ew", pady=5)
+frame_summary.grid(row=2, column=0, sticky="ew", pady=5, padx=(0, 10))
 
 tk.Button(frame_summary, text="Last 7 Days", command=view_7_days, width=15).grid(row=0, column=0, padx=5)
 tk.Button(frame_summary, text="Last 30 Days", command=view_30_days, width=15).grid(row=0, column=1, padx=5)
@@ -350,40 +386,41 @@ entry_start.grid(row=1, column=1)
 tk.Label(frame_summary, text="End Date:").grid(row=1, column=2, sticky="e")
 entry_end = tk.Entry(frame_summary, width=12)
 entry_end.grid(row=1, column=3)
-
 tk.Button(frame_summary, text="View Custom Range", command=view_custom_summary).grid(row=1, column=4, padx=5)
 
-# Row 2 Addition: Single Day Summary Interface view element setup
 tk.Label(frame_summary, text="Single Day Look-up:").grid(row=2, column=0, sticky="e", pady=5)
 entry_single_day = tk.Entry(frame_summary, width=12)
 entry_single_day.grid(row=2, column=1, pady=5)
 tk.Button(frame_summary, text="View Single Day", command=view_single_day_summary).grid(row=2, column=2, columnspan=2,
                                                                                        sticky="w", padx=5)
 
-# --- Frame 4: Financial Table Ledger view Display ---
+tk.Label(root, text="System Breakdowns Output Log:", font=("Arial", 10, "bold")).grid(row=3, column=0, sticky="w",
+                                                                                      pady=(10, 0))
+text_output = tk.Text(root, height=8, width=70, state="disabled", bg="#f4f4f4")
+text_output.grid(row=4, column=0, sticky="nw", pady=5, padx=(0, 10))
+
+
 frame_table = tk.LabelFrame(root, text="Financial Ledger Table View", padx=10, pady=10)
-frame_table.grid(row=3, column=0, sticky="ew", pady=5)
+frame_table.grid(row=0, column=1, rowspan=5, sticky="nsew", pady=5)
 
 columns = ("date", "income", "expenses")
-tree = ttk.Treeview(frame_table, columns=columns, show="headings", height=6)
+tree = ttk.Treeview(frame_table, columns=columns, show="headings")
 tree.heading("date", text="Date")
 tree.heading("income", text="Total Income Flows")
 tree.heading("expenses", text="Total Expenses Made")
 
-tree.column("date", width=140, anchor="center")
-tree.column("income", width=200, anchor="e")
-tree.column("expenses", width=200, anchor="e")
-tree.pack(fill="x", expand=True)
+tree.column("date", width=120, anchor="center")
+tree.column("income", width=180, anchor="e")
+tree.column("expenses", width=180, anchor="e")
 
-# --- Frame 5: Output Breakdown Console Text Window Display ---
-tk.Label(root, text="System Breakdowns Output Log:", font=("Arial", 10, "bold")).grid(row=4, column=0, sticky="w",
-                                                                                      pady=5)
-text_output = tk.Text(root, height=10, width=73, state="disabled", bg="#f4f4f4")
-text_output.grid(row=5, column=0, pady=5)
 
-# Trigger table refresh right out of initial load processing state step setup configuration path loop runtime call block execution cycle map logic sequence hook trace
+scrollbar = ttk.Scrollbar(frame_table, orient="vertical", command=tree.yview)
+tree.configure(yscrollcommand=scrollbar.set)
+scrollbar.pack(side="right", fill="y")
+tree.pack(fill="both", expand=True)
+
+
 refresh_table_view()
-
 active_b = "\n".join([f"{k}: {v}" for k, v in fs.budgets.items() if v > 0])
 if active_b:
     display_text(f"Welcome back!\nLoaded existing data records.\n\nActive Budgets Set:\n{active_b}")
