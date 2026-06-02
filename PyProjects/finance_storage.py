@@ -1,10 +1,9 @@
 import json
 import os
 
-# --- Storage File Configuration ---
+
 DATA_FILE = "finance_data.json"
 
-# --- Backend Data ---
 finance_data = {}
 budgets = {"Daily": 0.0, "Weekly": 0.0, "Monthly": 0.0}
 
@@ -26,10 +25,10 @@ def load_data():
                 budgets.update(loaded_json.get("budgets", {"Daily": 0.0, "Weekly": 0.0, "Monthly": 0.0}))
             return True
         except json.JSONDecodeError:
-            # If the file is corrupted, we return False so the main file can show an error
+
             return False
 
-    # If file doesn't exist yet, that's fine (first time running)
+
     return True
 
 

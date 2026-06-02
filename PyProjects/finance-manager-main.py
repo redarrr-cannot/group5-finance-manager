@@ -6,17 +6,17 @@ from datetime import datetime, timedelta
 import finance_storage as fs
 
 # categories
-income_categories = ["Allowance", "Salary", "Bonus", "Other Income"]
-expense_categories = ["Food", "Transportation", "Bills", "Entertainment", "Other Expense"]
+inc_cat = ["Allowance", "Salary", "Bonus", "Other Income"]
+exp_cat = ["Food", "Transportation", "Bills", "Entertainment", "Other Expense"]
 
 
 def update_categories(*args):
     if trans_type_var.get() == "Income":
-        combo_category['values'] = income_categories + ["Add Category..."]
-        combo_category.set(income_categories[0])
+        combo_category['values'] = inc_cat + ["Add Category..."]
+        combo_category.set(inc_cat[0])
     else:
-        combo_category['values'] = expense_categories + ["Add Category..."]
-        combo_category.set(expense_categories[0])
+        combo_category['values'] = exp_cat + ["Add Category..."]
+        combo_category.set(exp_cat[0])
 
 
 def on_category_select(event):
@@ -51,15 +51,15 @@ def open_add_category_popup():
         t_type = cat_type_var.get()
 
         if t_type == "Income":
-            if new_cat in income_categories:
+            if new_cat in inc_cat:
                 messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Income.", parent=popup)
                 return
-            income_categories.append(new_cat)
+            inc_cat.append(new_cat)
         else:
-            if new_cat in expense_categories:
+            if new_cat in exp_cat:
                 messagebox.showwarning("Duplicate", f"'{new_cat}' already exists in Expenses.", parent=popup)
                 return
-            expense_categories.append(new_cat)
+            exp_cat.append(new_cat)
 
         update_categories()
 
@@ -67,7 +67,7 @@ def open_add_category_popup():
         if trans_type_var.get() == t_type:
             combo_category.set(new_cat)
         else:
-            combo_category.set(income_categories[0] if trans_type_var.get() == "Income" else expense_categories[0])
+            combo_category.set(inc_cat[0] if trans_type_var.get() == "Income" else exp_cat[0])
 
         messagebox.showinfo("Success", f"Added '{new_cat}' to {t_type}!", parent=popup)
         popup.destroy()
@@ -347,8 +347,8 @@ tk.Radiobutton(frame_add, text="Income", variable=trans_type_var, value="Income"
 tk.Radiobutton(frame_add, text="Expense", variable=trans_type_var, value="Expense").grid(row=1, column=2, sticky="w")
 
 tk.Label(frame_add, text="Category:").grid(row=2, column=0, sticky="w", pady=5)
-combo_category = ttk.Combobox(frame_add, values=income_categories + ["<Add Category...>"], state="readonly", width=17)
-combo_category.set(income_categories[0])
+combo_category = ttk.Combobox(frame_add, values=inc_cat + ["<Add Category...>"], state="readonly", width=17)
+combo_category.set(inc_cat[0])
 combo_category.grid(row=2, column=1, columnspan=2, sticky="w")
 combo_category.bind("<<ComboboxSelected>>", on_category_select)  # Bind selection event
 

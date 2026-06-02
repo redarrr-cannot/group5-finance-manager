@@ -5,6 +5,14 @@
                 "Allowance": 350.0
             },
             "Expense": {}
+        },
+        "2026-06-02": {
+            "Income": {
+                "Allowance": 200.0
+            },
+            "Expense": {
+                "Food": 128.0
+            }
         }
     },
     "budgets": {
