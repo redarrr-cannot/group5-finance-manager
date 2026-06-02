@@ -319,7 +319,7 @@ def display_text(message):
 
 
 root = tk.Tk()
-root.title("Finance Manager Pro (Modular Table Edition)")
+root.title("Finance Manager Pro")
 
 
 root.geometry("1150x620")
