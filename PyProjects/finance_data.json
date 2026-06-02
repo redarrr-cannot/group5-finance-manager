@@ -1,0 +1,15 @@
+{
+    "finance_data": {
+        "2026-06-01": {
+            "Income": {
+                "Allowance": 350.0
+            },
+            "Expense": {}
+        }
+    },
+    "budgets": {
+        "Daily": 0.0,
+        "Weekly": 0.0,
+        "Monthly": 0.0
+    }
+}
