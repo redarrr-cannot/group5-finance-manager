@@ -2,21 +2,42 @@
     "finance_data": {
         "2026-06-01": {
             "Income": {
-                "Allowance": 350.0
+                "Allowance": 350.0,
+                "Bonus": 20.0
             },
-            "Expense": {}
+            "Expense": {
+                "Food": 150.0,
+                "Entertainment": 119.0
+            }
         },
         "2026-06-02": {
             "Income": {
                 "Allowance": 200.0
             },
             "Expense": {
-                "Food": 128.0
+                "Food": 178.0
             }
+        },
+        "2026-05-31": {
+            "Income": {
+                "Allowance": 250.0,
+                "Bonus": 20.0
+            },
+            "Expense": {
+                "Food": 60.0,
+                "Transportation": 52.0,
+                "Entertainment": 79.0
+            }
+        },
+        "2026-05-29": {
+            "Income": {
+                "Allowance": 100.0
+            },
+            "Expense": {}
         }
     },
     "budgets": {
-        "Daily": 0.0,
+        "Daily": 100.0,
         "Weekly": 0.0,
         "Monthly": 0.0
     }

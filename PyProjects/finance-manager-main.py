@@ -12,16 +12,16 @@ exp_cat = ["Food", "Transportation", "Bills", "Entertainment", "Other Expense"]
 
 def update_categories(*args):
     if trans_type_var.get() == "Income":
-        combo_category['values'] = inc_cat + ["Add Category..."]
-        combo_category.set(inc_cat[0])
+        combo_cat['values'] = inc_cat + ["Add Category..."]
+        combo_cat.set(inc_cat[0])
     else:
-        combo_category['values'] = exp_cat + ["Add Category..."]
-        combo_category.set(exp_cat[0])
+        combo_cat['values'] = exp_cat + ["Add Category..."]
+        combo_cat.set(exp_cat[0])
 
 
 def on_category_select(event):
     """Triggers the popup when '<Add Category...>' is selected from the dropdown."""
-    if combo_category.get() == "<Add Category...>":
+    if combo_cat.get() == "Add Category...":
         open_add_category_popup()
 
 
@@ -63,14 +63,16 @@ def open_add_category_popup():
 
         update_categories()
 
-
         if trans_type_var.get() == t_type:
-            combo_category.set(new_cat)
+            combo_cat.set(new_cat)
         else:
-            combo_category.set(inc_cat[0] if trans_type_var.get() == "Income" else exp_cat[0])
+            combo_cat.set(inc_cat[0] if trans_type_var.get() == "Income" else exp_cat[0])
 
         messagebox.showinfo("Success", f"Added '{new_cat}' to {t_type}!", parent=popup)
         popup.destroy()
+
+        # Refresh the startup log to show new categories
+        show_startup_log()
 
     def cancel_popup():
         update_categories()  # Reset dropdown to default
@@ -91,8 +93,9 @@ def refresh_table_view():
         records = fs.finance_data[date_key]
         total_inc = sum(records.get("Income", {}).values())
         total_exp = sum(records.get("Expense", {}).values())
+        net_cash = total_inc - total_exp  # Calculate Net Cash
 
-        tree.insert("", tk.END, values=(date_key, f"$ {total_inc:.2f}", f"$ {total_exp:.2f}"))
+        tree.insert("", tk.END, values=(date_key, f"₱ {total_inc:.2f}", f"₱ {total_exp:.2f}", f"₱ {net_cash:.2f}"))
 
 
 def set_budget():
@@ -136,11 +139,11 @@ def check_budget_warning(target_date_str):
 
     warnings = []
     if fs.budgets["Daily"] > 0 and daily_total > fs.budgets["Daily"]:
-        warnings.append(f"• DAILY limit exceeded! Spent: {daily_total} / Limit: {fs.budgets['Daily']}")
+        warnings.append(f"• Daily limit exceeded! Spent: {daily_total} / Limit: {fs.budgets['Daily']}")
     if fs.budgets["Weekly"] > 0 and weekly_total > fs.budgets["Weekly"]:
-        warnings.append(f"• WEEKLY limit exceeded! Spent: {weekly_total} / Limit: {fs.budgets['Weekly']}")
+        warnings.append(f"• Weekly limit exceeded! Spent: {weekly_total} / Limit: {fs.budgets['Weekly']}")
     if fs.budgets["Monthly"] > 0 and monthly_total > fs.budgets["Monthly"]:
-        warnings.append(f"• MONTHLY limit exceeded! Spent: {monthly_total} / Limit: {fs.budgets['Monthly']}")
+        warnings.append(f"• Monthly limit exceeded! Spent: {monthly_total} / Limit: {fs.budgets['Monthly']}")
 
     if warnings:
         alert_message = "WARNING! You have exceeded your budget(s):\n\n" + "\n".join(warnings)
@@ -159,7 +162,7 @@ def add_record():
         return
 
     t_type = trans_type_var.get()
-    category = combo_category.get()
+    category = combo_cat.get()
 
     if category == "<Add Category...>":
         messagebox.showerror("Category Error", "Please select a valid category or add a new one.")
@@ -201,7 +204,7 @@ def add_record():
         messagebox.showerror("Storage Error", "Failed to save record to disk.")
 
     display_text(
-        f"--- Record Saved ({action_taken}) ---\nDate: {date_str}\nType: {t_type}\nCategory: {category}\nFinal Amount: {fs.finance_data[date_str][t_type][category]}")
+        f"--- Record Saved ({action_taken}) ---\nDate: {date_str}\nType: {t_type}\nCategory: {category}\nFinal Amount: ₱ {fs.finance_data[date_str][t_type][category]}")
     entry_amount.delete(0, tk.END)
 
     refresh_table_view()
@@ -216,15 +219,15 @@ def delete_record():
         date_str = datetime.now().strftime("%Y-%m-%d")
 
     t_type = trans_type_var.get()
-    category = combo_category.get()
+    category = combo_cat.get()
 
-    if category == "<Add Category...>":
+    if category == "Add Category...":
         return
 
     if date_str in fs.finance_data and category in fs.finance_data[date_str].get(t_type, {}):
         current_amt = fs.finance_data[date_str][t_type][category]
         confirm = messagebox.askyesno("Confirm Delete",
-                                      f"Are you sure you want to permanently delete the {category} record on {date_str}?\n(Amount: {current_amt})")
+                                      f"Are you sure you want to permanently delete the {category} record on {date_str}?\n(Amount: ₱ {current_amt})")
 
         if confirm:
             del fs.finance_data[date_str][t_type][category]
@@ -265,15 +268,21 @@ def generate_summary(start_date_str, end_date_str, label):
         display_text(f"No records found between {start_date_str} and {end_date_str}.")
         return
 
-    summary += f"Total Income: {total_inc}\n"
+    # Income Section
+    summary += f"Total Income: ₱ {total_inc:.2f}\n"
     for cat, amt in inc_breakdown.items():
-        summary += f"  - {cat}: {amt}\n"
+        summary += f"  - {cat}: ₱ {amt:.2f}\n"
 
-    summary += f"\nTotal Expense: {total_exp}\n"
+    summary += "\n"  # Blank line separating Income and Expense
+
+    # Expense Section (Categories printed first, then Total Expense)
     for cat, amt in exp_breakdown.items():
-        summary += f"  - {cat}: {amt}\n"
+        summary += f"{cat}: ₱ {amt:.2f}\n"
+    summary += f"Total Expenses: ₱ {total_exp:.2f}\n"
 
-    summary += f"\nNet Cash: {total_inc - total_exp}"
+    # Net Cash Section
+    summary += f"\nNet Cash: ₱ {(total_inc - total_exp):.2f}"
+
     display_text(summary)
 
 
@@ -317,12 +326,26 @@ def display_text(message):
     text_output.config(state="disabled")
 
 
+def show_startup_log():
+    """Displays the active budgets and categories on startup"""
+    active_b = "\n".join([f"{k}: {v}" for k, v in fs.budgets.items() if v > 0])
 
+    msg = "Welcome! Ready to record financial system data logs.\n"
+    if active_b:
+        msg = f"Welcome back!\nLoaded existing data records.\n\nActive Budgets Set:\n{active_b}\n"
+
+    msg += f"\n--- Available Categories ---\n"
+    msg += f"Income: {', '.join(inc_cat)}\n"
+    msg += f"Expenses: {', '.join(exp_cat)}"
+
+    display_text(msg)
+
+
+# --- GUI SETUP ---
 root = tk.Tk()
-root.title("Finance Manager Pro")
+root.title("Finance Manager")
 
-
-root.geometry("1150x620")
+root.geometry("1200x620")
 root.config(padx=15, pady=15)
 
 root.grid_columnconfigure(0, weight=0)
@@ -332,6 +355,7 @@ root.grid_rowconfigure(4, weight=1)
 if not fs.load_data():
     messagebox.showerror("Storage Error", "Data file is corrupted. Starting with an empty database.")
 
+# ================= LEFT COLUMN =================
 
 frame_add = tk.LabelFrame(root, text="Manage Records", padx=10, pady=10)
 frame_add.grid(row=0, column=0, sticky="ew", pady=5, padx=(0, 10))
@@ -347,10 +371,10 @@ tk.Radiobutton(frame_add, text="Income", variable=trans_type_var, value="Income"
 tk.Radiobutton(frame_add, text="Expense", variable=trans_type_var, value="Expense").grid(row=1, column=2, sticky="w")
 
 tk.Label(frame_add, text="Category:").grid(row=2, column=0, sticky="w", pady=5)
-combo_category = ttk.Combobox(frame_add, values=inc_cat + ["<Add Category...>"], state="readonly", width=17)
-combo_category.set(inc_cat[0])
-combo_category.grid(row=2, column=1, columnspan=2, sticky="w")
-combo_category.bind("<<ComboboxSelected>>", on_category_select)  # Bind selection event
+combo_cat = ttk.Combobox(frame_add, values=inc_cat + ["Add Category..."], state="readonly", width=17)
+combo_cat.set(inc_cat[0])
+combo_cat.grid(row=2, column=1, columnspan=2, sticky="w")
+combo_cat.bind("<<ComboboxSelected>>", on_category_select)  # Bind selection event
 
 tk.Label(frame_add, text="Amount:").grid(row=3, column=0, sticky="w", pady=5)
 entry_amount = tk.Entry(frame_add, width=15)
@@ -358,7 +382,6 @@ entry_amount.grid(row=3, column=1, sticky="w")
 
 tk.Button(frame_add, text="Save Record", bg="#d4edda", command=add_record).grid(row=3, column=2, padx=5)
 tk.Button(frame_add, text="Delete Record", bg="#f8d7da", command=delete_record).grid(row=3, column=3, padx=5)
-
 
 frame_budget = tk.LabelFrame(root, text="Set Budgets", padx=10, pady=10)
 frame_budget.grid(row=1, column=0, sticky="ew", pady=5, padx=(0, 10))
@@ -396,35 +419,35 @@ tk.Button(frame_summary, text="View Single Day", command=view_single_day_summary
 
 tk.Label(root, text="System Breakdowns Output Log:", font=("Arial", 10, "bold")).grid(row=3, column=0, sticky="w",
                                                                                       pady=(10, 0))
-text_output = tk.Text(root, height=8, width=70, state="disabled", bg="#f4f4f4")
+text_output = tk.Text(root, height=11, width=70, state="disabled", bg="#f4f4f4")
 text_output.grid(row=4, column=0, sticky="nw", pady=5, padx=(0, 10))
 
+# ================= RIGHT COLUMN =================
 
 frame_table = tk.LabelFrame(root, text="Financial Ledger Table View", padx=10, pady=10)
 frame_table.grid(row=0, column=1, rowspan=5, sticky="nsew", pady=5)
 
-columns = ("date", "income", "expenses")
+# Added net_cash to columns
+columns = ("date", "income", "expenses", "net_cash")
 tree = ttk.Treeview(frame_table, columns=columns, show="headings")
 tree.heading("date", text="Date")
 tree.heading("income", text="Total Income Flows")
 tree.heading("expenses", text="Total Expenses Made")
+tree.heading("net_cash", text="Net Cash")
 
-tree.column("date", width=120, anchor="center")
-tree.column("income", width=180, anchor="e")
-tree.column("expenses", width=180, anchor="e")
-
+# Adjusted widths slightly to fit the new column
+tree.column("date", width=100, anchor="center")
+tree.column("income", width=140, anchor="e")
+tree.column("expenses", width=140, anchor="e")
+tree.column("net_cash", width=140, anchor="e")
 
 scrollbar = ttk.Scrollbar(frame_table, orient="vertical", command=tree.yview)
 tree.configure(yscrollcommand=scrollbar.set)
 scrollbar.pack(side="right", fill="y")
 tree.pack(fill="both", expand=True)
 
-
+# Initial execution setups
 refresh_table_view()
-active_b = "\n".join([f"{k}: {v}" for k, v in fs.budgets.items() if v > 0])
-if active_b:
-    display_text(f"Welcome back!\nLoaded existing data records.\n\nActive Budgets Set:\n{active_b}")
-else:
-    display_text("Welcome! Ready to record financial system data logs.")
+show_startup_log()
 
 root.mainloop()
