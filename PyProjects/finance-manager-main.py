@@ -2,7 +2,6 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime, timedelta
 
-# Connected to the renamed storage file
 import expense_storage as fs
 
 # categories
@@ -270,24 +269,23 @@ def generate_summary(start_date_str, end_date_str, label):
         display_text(f"No records found between {start_date_str} and {end_date_str}.")
         return
 
-    # Income Section
     summary += f"Total Income: ₱ {total_inc:.2f}\n"
     for cat, amt in inc_breakdown.items():
         summary += f"  - {cat}: ₱ {amt:.2f}\n"
 
     summary += "\n"
 
-    # Expense Section
+    
     for cat, amt in exp_breakdown.items():
         summary += f"{cat}: ₱ {amt:.2f}\n"
     summary += f"Total Expense: ₱ {total_exp:.2f}\n"
 
-    # Dynamic Average Calculation (Total Expenses / Number of Expenses)
+    
     if expense_count > 0:
         avg_expense = total_exp / expense_count
         summary += f"Average Expense: ₱ {avg_expense:.2f} (Across {expense_count} records)\n"
 
-    # Net Cash Section
+    
     summary += f"\nNet Cash: ₱ {(total_inc - total_exp):.2f}"
 
     display_text(summary)
@@ -348,7 +346,7 @@ def show_startup_log():
     display_text(msg)
 
 
-# UI setup
+# ui setup
 root = tk.Tk()
 root.title("Expense Manager")
 
